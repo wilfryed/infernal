@@ -39,10 +39,7 @@ class Inferno
 
         $resource = $this->vault->resolve($path);
         if ($route['name'] === 'homepage') {
-            if ($_SERVER['REQUEST_URI'][-1] !== '/') {
-                header("Location: " . $_SERVER['REQUEST_URI'] . "/", true, 301);
-                exit;
-            }
+            $this->ensureTrailingSlash();
 
             $vault = new Vault($this->markdown, $resource['path']);
             $page = $this->vault->load('contents/homepage.md');
@@ -68,10 +65,7 @@ class Inferno
         switch ($resource['type']) {
             case 'archive':
 
-                if ($_SERVER['REQUEST_URI'][-1] !== '/') {
-                    header("Location: " . $_SERVER['REQUEST_URI'] . "/", true, 301);
-                    exit;
-                }
+                $this->ensureTrailingSlash();
 
                 $vault = new Vault($this->markdown, $resource['path']);
                 $config = $vault->loadConfig($resource['path']);
@@ -137,6 +131,28 @@ class Inferno
                     'data' => []
                 ];
         }
+    }
+
+    /**
+     * Redirect to the same URL with a trailing slash, keeping the query string.
+     */
+    private function ensureTrailingSlash(): void
+    {
+        $parts = explode('?', $_SERVER['REQUEST_URI'], 2);
+
+        if (str_ends_with($parts[0], '/')) {
+            return;
+        }
+
+        // A single leading slash, so the target always stays on this host
+        $location = '/' . ltrim($parts[0], '/') . '/';
+
+        if (isset($parts[1])) {
+            $location .= '?' . $parts[1];
+        }
+
+        header('Location: ' . $location, true, 301);
+        exit;
     }
 
     public function getParam(string $param)

@@ -10,7 +10,7 @@
             foreach ($this->query('blog')->latest(1)->get() as $entry): ?>
             
                 <article class="col-4">
-                    <a href="blog/<?= $entry->getUrl() ?>">
+                    <a href="<?= $entry->getUrl() ?>">
                         <img src="<?= $entry->getThumbnail() ?>">
                         <h3><?= $entry->getTitle() ?></h3>
                     </a>

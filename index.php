@@ -5,7 +5,8 @@ $codex = new Codex();
 $markdown = new Markdown();
 $inferno = new Inferno($codex, $markdown);
 
-define('BASE_URL', $inferno->getParam('base_url'));
+// No trailing slash, so that BASE_URL . '/path' is always valid
+define('BASE_URL', rtrim((string) $inferno->getParam('base_url'), '/'));
 
 $invoker = new Invoker($inferno);
 $gatekeeper = new Gatekeeper();

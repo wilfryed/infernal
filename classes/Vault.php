@@ -34,9 +34,14 @@ class Vault
 
     public function resolve(string $path): array
     {
+        if (!$this->isSafePath($path)) {
+            return [
+                'type' => '404'
+            ];
+        }
+
         $directory = "contents/" . $path;
         $file = "contents/" . $path . ".md";
-
 
         if (is_dir($directory)) {
             $configFile = $directory . '/_config.md';
@@ -73,6 +78,18 @@ class Vault
         return [
             'type' => '404'
         ];
+    }
+
+    /**
+     * Reject paths that could escape the contents directory.
+     */
+    private function isSafePath(string $path): bool
+    {
+        if (str_contains($path, "\0") || str_contains($path, '\\')) {
+            return false;
+        }
+
+        return !in_array('..', explode('/', $path), true);
     }
 
     /**
@@ -248,13 +265,13 @@ class Vault
     }
 
     /**
-     * Find markdown and text files.
+     * Find markdown and text files, except internal ones such as _config.md.
      */
     private function getFiles(): array
     {
         return array_merge(
-            glob($this->path . '/*.md') ?: [],
-            glob($this->path . '/*.txt') ?: []
+            glob($this->path . '/[!_]*.md') ?: [],
+            glob($this->path . '/[!_]*.txt') ?: []
         );
     }
 

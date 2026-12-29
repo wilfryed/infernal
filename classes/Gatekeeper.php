@@ -14,6 +14,15 @@ class Gatekeeper
 
         }
 
+        if (!is_string($_GET['route'])) {
+
+            return [
+                'name' => 'invalid',
+                'path' => []
+            ];
+
+        }
+
         return [
             'name' => 'path',
             'path' => explode('/', trim($_GET['route'], '/'))

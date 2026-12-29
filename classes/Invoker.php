@@ -17,6 +17,11 @@ class Invoker
     {
         $template = $page['template'];
         $data = $page['data'];
+
+        if ($template === '404') {
+            http_response_code(404);
+        }
+
         $this->inferno->loadTemplate($template, $data);
     }
 

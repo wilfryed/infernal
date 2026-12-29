@@ -17,7 +17,7 @@
 
         <?= $entry->getContent(); ?>
             <?php
-$query = $this->query('blog')
+$query = $this->query($entry->getPath())
     ->orderBy('date', 'desc');
 
 $previous = $query->previous($entry);

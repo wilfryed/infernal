@@ -1,7 +1,20 @@
 RewriteEngine On
 
-RewriteCond %{REQUEST_FILENAME} -f [OR]
-RewriteCond %{REQUEST_FILENAME} -d
+# Front controller
+RewriteRule ^index\.php(/|$) - [L]
+
+# Dotfiles (.git, .htaccess, .env...), except .well-known
+RewriteRule (^|/)\.(?!well-known(/|$)) - [F,L]
+
+# Source code, configuration and raw content
+RewriteRule ^classes(/|$) - [F,L]
+RewriteRule \.(php|phtml|phar|ini|md|sql|log|bak)(/|$) - [F,NC,L]
+RewriteRule ^contents/.*\.txt$ - [F,NC,L]
+RewriteRule ^LICENSE$ - [F,L]
+
+# Other existing files (images, CSS, JS, robots.txt...)
+RewriteCond %{REQUEST_FILENAME} -f
 RewriteRule ^ - [L]
 
+# Everything else, directories included, goes through Infernal
 RewriteRule ^(.+)$ index.php?route=$1 [QSA,L]
