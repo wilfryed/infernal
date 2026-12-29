@@ -7,7 +7,7 @@ RewriteRule ^index\.php(/|$) - [L]
 RewriteRule (^|/)\.(?!well-known(/|$)) - [F,L]
 
 # Source code, configuration and raw content
-RewriteRule ^classes(/|$) - [F,L]
+RewriteRule ^(classes|libs)(/|$) - [F,L]
 RewriteRule \.(php|phtml|phar|ini|md|sql|log|bak)(/|$) - [F,NC,L]
 RewriteRule ^contents/.*\.txt$ - [F,NC,L]
 RewriteRule ^LICENSE$ - [F,L]

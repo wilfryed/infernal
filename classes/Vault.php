@@ -9,9 +9,6 @@ class Vault
 {
     private string $path;
     private string $urlPath;
-    private int $maxItems;
-    private int $currentPage;
-    private string|false $currentEntry;
     private Markdown $markdown;
 
 
@@ -26,10 +23,6 @@ class Vault
         if ($path !== '') {
             $this->path .= "/" . trim($path, "/");
         }
-
-        $this->maxItems = 24;
-        $this->currentPage = 1;
-        $this->currentEntry = false;
     }
 
     public function resolve(string $path): array
@@ -55,7 +48,11 @@ class Vault
             ];
         }
 
-        if (is_file($file)) {
+        if (!is_file($file)) {
+            $file = $this->findBySlug($path);
+        }
+
+        if ($file !== null) {
 
             // Est-ce un fichier à la racine ?
             if (substr_count($path, '/') === 0) {
@@ -123,7 +120,7 @@ class Vault
     private function createEntry(string $filename): Entry
     {
         $content = file_get_contents($filename);
-        $data = $this->parseMarkdownFile($content);
+        $data = Scribe::read($content, $filename);
 
         $data['file'] = $filename;
 
@@ -132,136 +129,13 @@ class Vault
 
     private function getCollectionConfig(string $filename): array
     {
-        $content = file_get_contents('contents/' . $filename . '/_config.md');
-        $data = $this->parseConfigFile($content);
+        $file = 'contents/' . $filename . '/_config.md';
+        $data = is_file($file) ? Scribe::parse(file_get_contents($file)) : [];
 
-        return $data;
-    }
-
-    private function parseMarkdownFile(string $content): array
-    {
-        $data = [
-            'title' => '',
-            'slug' => '',
-            'date' => '',
-            'categories' => [],
-            'tags' => [],
-            'content' => ''
-        ];
-
-        if (!preg_match('/^---(.*?)---(.*)$/s', $content, $matches)) {
-            $data['content'] = $content;
-            return $data;
-        }
-
-
-        $metadata = trim($matches[1]);
-        $data['content'] = trim($matches[2]);
-
-
-        foreach (explode("\n", $metadata) as $line) {
-
-            if (!str_contains($line, ':')) {
-                continue;
-            }
-
-
-            [$key, $value] = explode(':', $line, 2);
-
-            $key = trim($key);
-            $value = trim($value);
-
-
-            // Tableau simple : ["a", "b"]
-            if (
-                str_starts_with($value, '[') &&
-                str_ends_with($value, ']')
-            ) {
-
-                $value = trim($value, '[]');
-
-                if ($value === '') {
-                    $value = [];
-                } else {
-
-                    $value = array_map(
-                        function ($item) {
-                            return trim($item, " \"'");
-                        },
-                        explode(',', $value)
-                    );
-                }
-            } else {
-
-                // Valeur texte
-                $value = trim($value, "\"'");
-            }
-
-
-            $data[$key] = $value;
-        }
-
-
-        return $data;
-    }
-
-    private function parseConfigFile(string $content): array
-    {
-        $data = [
+        return $data + [
             'type' => '',
             'template' => ''
         ];
-
-        if (!preg_match('/^---(.*?)---(.*)$/s', $content, $matches)) {
-            $data['content'] = $content;
-            return $data;
-        }
-
-        $metadata = trim($matches[1]);
-
-        foreach (explode("\n", $metadata) as $line) {
-
-            if (!str_contains($line, ':')) {
-                continue;
-            }
-
-
-            [$key, $value] = explode(':', $line, 2);
-
-            $key = trim($key);
-            $value = trim($value);
-
-
-            // Tableau simple : ["a", "b"]
-            if (
-                str_starts_with($value, '[') &&
-                str_ends_with($value, ']')
-            ) {
-
-                $value = trim($value, '[]');
-
-                if ($value === '') {
-                    $value = [];
-                } else {
-
-                    $value = array_map(
-                        function ($item) {
-                            return trim($item, " \"'");
-                        },
-                        explode(',', $value)
-                    );
-                }
-            } else {
-                // Valeur texte
-                $value = trim($value, "\"'");
-            }
-
-
-            $data[$key] = $value;
-        }
-
-
-        return $data;
     }
 
     /**
@@ -275,169 +149,37 @@ class Vault
         );
     }
 
-
-    public function setCurrentPage(int $page): void
-    {
-        $this->currentPage = $page;
-    }
-
-
-    public function setCurrentEntry(string $entry): void
-    {
-        $this->currentEntry = $entry;
-    }
-
-
-    public function haveEntries(): bool
-    {
-        return count($this->getData()) > 0;
-    }
-
-
     /**
-     * Display list of entries.
+     * Return published entries. Drafts are never listed.
      */
-    public function getEntries(?int $limit = null): array
-    {
-        $entries = $this->getData();
-        $offset = ($this->currentPage - 1) * $this->maxItems;
-
-        $limit ??= $this->maxItems;
-
-        return array_slice(
-            $entries,
-            $offset,
-            $limit
-        );
-    }
-
     public function getAllEntries(): array
     {
-        return $this->getData();
+        return array_values(array_filter(
+            $this->getData(),
+            fn(Entry $entry) => !$entry->isDraft()
+        ));
     }
-
-
-    public function renderEntries($maxItems = null): string
-    {
-        $entries = $this->getData();
-
-        $maxItems ??= $this->maxItems;
-
-
-        $offset = ($this->currentPage - 1) * $maxItems;
-
-
-        $entries = array_slice(
-            $entries,
-            $offset,
-            $maxItems
-        );
-
-
-        $return = '';
-
-
-        foreach ($entries as $entry) {
-
-            $content = $this->markdown->parse(
-                $entry->getContent()
-            );
-
-
-            $excerpt = substr(
-                strip_tags($content),
-                0,
-                100
-            );
-
-
-            $return .= '<article>';
-
-            $return .= '<p>';
-            $return .= $excerpt . '...';
-            $return .= '</p>';
-
-            $return .= '<p>';
-            $return .= '<a href="'
-                . BASE_URL
-                . '/entry/'
-                . $entry->getSlug()
-                . '">';
-            $return .= 'Lire la suite';
-            $return .= '</a>';
-            $return .= '</p>';
-
-            $return .= '</article>';
-        }
-
-
-        return $return;
-    }
-
-
 
     /**
-     * Display one entry.
+     * Find the file of an entry from its slug, when it differs from the file name.
      */
-    public function getEntry(): string
+    private function findBySlug(string $path): ?string
     {
-        if (!$this->currentEntry) {
-            return '';
+        $directory = dirname($path);
+
+        if (!is_dir('contents/' . $directory)) {
+            return null;
         }
 
+        $vault = new Vault($this->markdown, $directory === '.' ? '' : $directory);
 
-        foreach ($this->getData() as $entry) {
+        foreach ($vault->getFiles() as $filename) {
 
-            if ($entry->getSlug() === $this->currentEntry) {
-
-                return $this->markdown->parse(
-                    $entry->getContent()
-                );
+            if ($vault->load($filename)->getSlug() === basename($path)) {
+                return $filename;
             }
         }
 
-
-        return '';
-    }
-
-    /**
-     * Pagination.
-     */
-    public function pagination($maxItems = null): string
-    {
-        $maxItems ??= $this->maxItems;
-
-
-        $count = count($this->getData());
-
-        $pages = ceil($count / $maxItems);
-
-
-        if ($pages <= 1) {
-            return '';
-        }
-
-
-        $return = '<ul>';
-
-
-        for ($i = 1; $i <= $pages; $i++) {
-
-            $return .= '<li>';
-            $return .= '<a href="'
-                . BASE_URL
-                . '/page/'
-                . $i
-                . '">';
-            $return .= $i;
-            $return .= '</a>';
-            $return .= '</li>';
-        }
-
-
-        $return .= '</ul>';
-
-
-        return $return;
+        return null;
     }
 }

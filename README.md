@@ -1,6 +1,6 @@
 # Infernal
 
-Infernal is a zero-database, zero-build, zero-dependency CMS for publishing simple websites and blogs from flat files.
+Infernal is a zero-database, zero-build, zero-install CMS for publishing simple websites and blogs from flat files.
 It reads content from the contents/ directory, parses Markdown, supports optional front matter metadata, and renders pages through a lightweight PHP class-based workflow.
 
 ## Features
@@ -9,10 +9,12 @@ It reads content from the contents/ directory, parses Markdown, supports optiona
 - Front matter metadata such as title, date, author, categories, and tags
 - Route-based rendering for the homepage, archive views, single entries, and content pages
 - Theme-based rendering through the themes/ directory
-- Markdown support for headings, emphasis, links, images, inline code, blockquotes, horizontal rules, and paragraphs
+- Full Markdown support through the bundled Parsedown library, including lists, code blocks, and tables
+- Forgiving content reader: a plain Markdown file without any metadata is enough
+- Drafts and archive pagination
 - Built-in 404 rendering through the theme
 - Query API to sort, limit, and navigate entries across collections
-- No database or build step required
+- No database, build step, or package manager required: copy the files and you are done
 
 ## Recent changes
 
@@ -25,7 +27,8 @@ The current codebase uses a small class-based bootstrap with dedicated responsib
 - Vault loads file-based content, parses metadata, and creates Entry objects.
 - Entry wraps a single document with metadata and rendered content.
 - Query fetches entries from one or more collections, with sorting, limits, and previous/next navigation.
-- Markdown converts content into HTML fragments.
+- Scribe reads raw files, splits front matter from the body, and fills in missing metadata.
+- Markdown converts content into HTML through Parsedown.
 - The Infernal theme now provides dedicated templates for homepage, archive, single entry, page, and 404 views.
 
 ## Requirements
@@ -54,6 +57,7 @@ site_title = Infernal
 site_subtitle = a simple static CMS
 theme = infernal
 base_url = /infernal
+entries_per_page = 24
 ```
 
 ### Settings
@@ -62,6 +66,7 @@ base_url = /infernal
 - site_subtitle: Subtitle shown on the homepage
 - theme: Theme folder name inside themes/
 - base_url: Base URL used by templates and links
+- entries_per_page: Number of entries per archive page (default: 24)
 
 ## Content format
 
@@ -83,7 +88,14 @@ tags: [php, cms]
 This is the body of the entry.
 ```
 
-If no front matter is present, the file is treated as plain Markdown content. New files are discovered automatically when the site is rendered.
+New files are discovered automatically: uploading a file is all it takes to publish it. Every metadata field is optional:
+
+- title: defaults to the leading `# Heading`, or else to the file name
+- slug: defaults to a cleaned-up file name (`Mon été.md` becomes `mon-ete`)
+- date: ISO (`2026-07-20`) or French (`20/07/2026`) format; an invalid date is ignored
+- draft: set to `true` to hide the entry from archives and make its URL return a 404
+
+Files starting with an underscore, such as `_config.md`, are never listed.
 
 ## Routing
 
@@ -92,7 +104,7 @@ The project uses URL rewriting rules from .htaccess to send requests through ind
 Typical behavior is:
 
 - / renders the homepage
-- /section/ renders an archive view for the matching folder
+- /section/ renders an archive view for the matching folder, and /section/?page=2 its next page
 - /section/page-name renders a single entry or page view for the matching file
 - Unknown routes fall back to the 404 template
 
@@ -109,8 +121,10 @@ Typical behavior is:
 │   ├── Invoker.php       # Rendering helper wrapper
 │   ├── Markdown.php      # Markdown-to-HTML parser
 │   ├── Query.php         # Entry queries: sorting, limits, previous/next
+│   ├── Scribe.php        # Content file reader: front matter and defaults
 │   └── Vault.php         # Content loading and content resolution
 ├── contents/              # Content entries (.md/.txt)
+├── libs/                  # Bundled third-party code (Parsedown, MIT)
 ├── themes/                # Theme templates
 ├── autoload.php           # Application bootstrap and autoloader
 ├── config.ini             # Site configuration
@@ -135,6 +149,11 @@ Themes live in themes/<theme-name>/ and can include:
 
 To create a new theme, add a new folder under themes/ and update config.ini to use it.
 
+### Archive template variables
+
+archive.php receives `$title`, `$path`, `$entries` (the current page only), `$currentPage`, and `$pageCount`.
+
 ## License
 
 This project is distributed under the Apache License 2.0. See LICENSE for details.
+The bundled Parsedown library is distributed under the MIT License. See libs/Parsedown-LICENSE.txt.

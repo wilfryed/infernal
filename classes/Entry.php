@@ -17,6 +17,7 @@ class Entry
     private $tags;
     private $thumbnail;
     private $content;
+    private bool $draft;
     private Markdown $markdown;
 
     /**
@@ -38,14 +39,20 @@ class Entry
         $this->tags = $data['tags'] ?? [];
         $this->thumbnail = $data['thumbnail'] ?? '';
         $this->content = $data['content'] ?? '';
+        $this->draft = $data['draft'] ?? false;
 
         $this->path = $path;
-        $this->url = BASE_URL . '/' . $path . '/' . $this->slug;
+        $this->url = BASE_URL . '/' . ($path !== '' ? $path . '/' : '') . $this->slug;
     }
 
     public function belongsToCollection(): bool
     {
         return !empty($this->path);
+    }
+
+    public function isDraft(): bool
+    {
+        return $this->draft;
     }
 
     public function getId(): string
@@ -105,6 +112,10 @@ class Entry
 
     public function getFormattedDate(): string
     {
+        if (!$this->date) {
+            return '';
+        }
+
         $date = new DateTime($this->date);
 
         return $date->format('d/m/Y');

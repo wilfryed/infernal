@@ -5,6 +5,7 @@ class Query
     private array $paths;
     private Markdown $markdown;
     private ?int $limit = null;
+    private int $offset = 0;
     private string $orderBy = 'date';
     private string $direction = 'desc';
 
@@ -34,6 +35,21 @@ class Query
         return $this;
     }
 
+    public function offset(int $offset): self
+    {
+        $this->offset = $offset;
+
+        return $this;
+    }
+
+    /**
+     * Number of entries, regardless of limit and offset.
+     */
+    public function count(): int
+    {
+        return count($this->getSortedEntries());
+    }
+
     public function first(): ?Entry
     {
         return $this->get()[0] ?? null;
@@ -43,16 +59,11 @@ class Query
     {
         $entries = $this->getSortedEntries();
 
-        if ($this->limit !== null) {
-
-            $entries = array_slice(
-                $entries,
-                0,
-                $this->limit
-            );
-        }
-
-        return $entries;
+        return array_slice(
+            $entries,
+            $this->offset,
+            $this->limit
+        );
     }
 
     public function previous(Entry $current): ?Entry

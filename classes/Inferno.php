@@ -41,14 +41,13 @@ class Inferno
         if ($route['name'] === 'homepage') {
             $this->ensureTrailingSlash();
 
-            $vault = new Vault($this->markdown, $resource['path']);
             $page = $this->vault->load('contents/homepage.md');
 
             return [
                 'template' => 'homepage',
                 'data' => [
                     'title' => $resource['path'],
-                    'entries' => $vault->getEntries(),
+                    'entries' => $this->vault->getAllEntries(),
                     'page' => $page
                 ]
             ];
@@ -83,12 +82,27 @@ class Inferno
                     ];
                 } else {
 
+                    $perPage = max(1, (int) ($this->getParam('entries_per_page') ?: 24));
+                    $query = $this->query($resource['path'])->orderBy('date', 'desc');
+
+                    $pageCount = max(1, (int) ceil($query->count() / $perPage));
+                    $currentPage = $this->getCurrentPage();
+
+                    if ($currentPage === null || $currentPage > $pageCount) {
+                        return $this->notFound();
+                    }
+
                     return [
                         'template' => 'archive',
                         'data' => [
                             'title' => $resource['path'],
-                            'entries' => $vault->getEntries(),
-                            'path' => $resource['path']
+                            'entries' => $query
+                                ->offset(($currentPage - 1) * $perPage)
+                                ->limit($perPage)
+                                ->get(),
+                            'path' => $resource['path'],
+                            'currentPage' => $currentPage,
+                            'pageCount' => $pageCount
                         ]
                     ];
                 }
@@ -101,6 +115,10 @@ class Inferno
                 );
 
                 $entry = $vault->load($resource['file']);
+
+                if ($entry->isDraft()) {
+                    return $this->notFound();
+                }
 
                 return [
                     'template' => 'single',
@@ -116,6 +134,9 @@ class Inferno
                     $resource['file']
                 );
 
+                if ($page->isDraft()) {
+                    return $this->notFound();
+                }
 
                 return [
                     'template' => 'page',
@@ -131,6 +152,28 @@ class Inferno
                     'data' => []
                 ];
         }
+    }
+
+    private function notFound(): array
+    {
+        return [
+            'template' => '404',
+            'data' => []
+        ];
+    }
+
+    /**
+     * Page number from ?page=N, or null when it is not a valid one.
+     */
+    private function getCurrentPage(): ?int
+    {
+        $page = filter_var(
+            $_GET['page'] ?? 1,
+            FILTER_VALIDATE_INT,
+            ['options' => ['min_range' => 1]]
+        );
+
+        return $page === false ? null : $page;
     }
 
     /**
