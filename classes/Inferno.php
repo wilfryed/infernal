@@ -268,7 +268,7 @@ class Inferno
 
         return array_values(array_filter(
             $collections,
-            fn($folder) => $folder !== '' && is_dir('contents/' . $folder)
+            fn($folder) => $folder !== '' && $this->vault->isCollection($folder)
         ));
     }
 
