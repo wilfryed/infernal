@@ -1,3 +1,3 @@
 <?php
 
-const INFERNAL_VERSION = '0.3';
+const INFERNAL_VERSION = '0.4.1';

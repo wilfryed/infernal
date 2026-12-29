@@ -10,7 +10,8 @@ It reads content from the contents/ directory, parses Markdown, supports optiona
 - Route-based rendering for the homepage, archive views, single entries, and content pages
 - Theme-based rendering through the themes/ directory
 - Markdown support for headings, emphasis, links, images, inline code, blockquotes, horizontal rules, and paragraphs
-- Built-in fallback/error rendering
+- Built-in 404 rendering through the theme
+- Query API to sort, limit, and navigate entries across collections
 - No database or build step required
 
 ## Recent changes
@@ -23,6 +24,7 @@ The current codebase uses a small class-based bootstrap with dedicated responsib
 - Inferno dispatches the route to the correct template and data payload.
 - Vault loads file-based content, parses metadata, and creates Entry objects.
 - Entry wraps a single document with metadata and rendered content.
+- Query fetches entries from one or more collections, with sorting, limits, and previous/next navigation.
 - Markdown converts content into HTML fragments.
 - The Infernal theme now provides dedicated templates for homepage, archive, single entry, page, and 404 views.
 
@@ -37,7 +39,7 @@ The current codebase uses a small class-based bootstrap with dedicated responsib
 
 1. Copy or clone this project into your web server document root.
 2. Make sure Apache is allowed to serve the folder and that .htaccess rewrites are enabled.
-3. Review config.ini and adjust the site title, subtitle, theme, and base_url values if needed.
+3. Review config.ini and adjust the site title, subtitle, theme, and base_url values. The bundled theme is `infernal`: set `theme = infernal` unless you have added your own theme.
 4. Add content files under contents/ using .md or .txt.
 5. Open the site in your browser.
 
@@ -106,14 +108,15 @@ Typical behavior is:
 │   ├── Inferno.php       # Dispatch and template orchestration
 │   ├── Invoker.php       # Rendering helper wrapper
 │   ├── Markdown.php      # Markdown-to-HTML parser
+│   ├── Query.php         # Entry queries: sorting, limits, previous/next
 │   └── Vault.php         # Content loading and content resolution
 ├── contents/              # Content entries (.md/.txt)
 ├── themes/                # Theme templates
 ├── autoload.php           # Application bootstrap and autoloader
 ├── config.ini             # Site configuration
 ├── index.php              # Application entry point
-├── .htaccess              # URL rewriting rules
-└── purgatory.html        # Fallback/error page template
+├── version.php            # Infernal version constant
+└── .htaccess              # URL rewriting rules
 ```
 
 ## Theme customization
@@ -126,6 +129,8 @@ Themes live in themes/<theme-name>/ and can include:
 - archive.php
 - single.php
 - page.php
+- entry.php
+- sidebar.php
 - 404.php
 
 To create a new theme, add a new folder under themes/ and update config.ini to use it.
