@@ -35,6 +35,11 @@ class Inferno
 
     public function dispatch(array $route): array
     {
+        // The grimoire is optional: without its folder, this is a regular route
+        if ($route['path'] === ['grimoire'] && class_exists('Altar')) {
+            return (new Altar($this))->respond();
+        }
+
         $path = implode('/', $route['path']);
 
         $resource = $this->vault->resolve($path);
@@ -254,7 +259,7 @@ class Inferno
     /**
      * Folders announced in the feed, the sitemap, and the tag pages.
      */
-    private function getCollections(): array
+    public function getCollections(): array
     {
         $collections = array_map(
             fn($folder) => trim($folder, " /"),
@@ -276,16 +281,13 @@ class Inferno
             return $matches[0];
         }
 
-        $secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-            || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
-
         $host = $_SERVER['HTTP_HOST'] ?? '';
 
         if (!preg_match('/^[a-z0-9.-]+(:\d+)?$/i', $host)) {
             $host = 'localhost';
         }
 
-        return ($secure ? 'https://' : 'http://') . $host;
+        return (Gatekeeper::isSecure() ? 'https://' : 'http://') . $host;
     }
 
     public function getTagUrl(string $tag): string

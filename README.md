@@ -164,7 +164,7 @@ archive.php receives `$title`, `$path`, `$entries` (the current page only), `$cu
 
 ## Grimoire
 
-The grimoire/ folder holds optional tools to run on your own computer, from the project root. The site never depends on them, and they are not reachable from the web: there is no need to upload this folder.
+The grimoire/ folder holds optional tools to run on your own computer, from the project root. The site never depends on them: uploading this folder is only useful for the online grimoire.
 
 ### Inquisitor
 
@@ -185,7 +185,19 @@ php grimoire/shrinker.php                # only show the possible gains
 php grimoire/shrinker.php --apply        # replace the images
 ```
 
-Images are limited to 1600 pixels, and those lighter than 300 KB are ignored: see --size, --quality, and --min. Originals are kept in grimoire/ashes/.
+Images are limited to 1600 pixels, and those lighter than 300 KB are ignored: see --size, --quality, and --min. Originals are kept in grimoire/ashes/: copy them back to contents/ to undo.
+
+### Online grimoire
+
+Both tools can also run on the server, at /grimoire/. This page is closed until a password is set:
+
+1. Upload the grimoire/ folder and open /grimoire/ over HTTPS.
+2. Choose a password. Infernal displays a `grimoire_password` line, and saves nothing.
+3. Add this line to config.ini.
+
+Images are reduced in short batches to respect the time limits of web hosts. Links to other websites are only tested from the command line. Five wrong passwords lock the visitor out for 15 minutes. The grimoire/ folder must be writable by PHP.
+
+To close the online grimoire, remove the line from config.ini, or the folder from the server.
 
 ## License
 

@@ -13,7 +13,7 @@ if (!function_exists('mb_strlen')) {
 
 spl_autoload_register(function ($class) {
 
-    foreach (['classes', 'libs'] as $directory) {
+    foreach (['classes', 'libs', 'grimoire/classes'] as $directory) {
 
         $file = __DIR__ . '/' . $directory . '/' . $class . '.php';
 

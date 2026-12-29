@@ -6,6 +6,9 @@ RewriteRule ^index\.php(/|$) - [L]
 # Dotfiles (.git, .htaccess, .env...), except .well-known
 RewriteRule (^|/)\.(?!well-known(/|$)) - [F,L]
 
+# Online grimoire: its page only, never its files
+RewriteRule ^grimoire/?$ index.php?route=grimoire [L]
+
 # Source code, configuration and raw content
 RewriteRule ^(classes|libs|grimoire)(/|$) - [F,L]
 RewriteRule \.(php|phtml|phar|ini|md|sql|log|bak)(/|$) - [F,NC,L]
