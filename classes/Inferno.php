@@ -357,6 +357,11 @@ class Inferno
 
     public function loadTemplate($template, $data = [])
     {
+        // A custom template may belong to another theme: use the regular page instead
+        if (!is_file($this->themePath . '/' . $template . '.php') && isset($data['page'])) {
+            $template = 'page';
+        }
+
         $inferno = $this;
         extract($data);
         include 'themes/' . $this->_theme . '/' . $template . '.php';
