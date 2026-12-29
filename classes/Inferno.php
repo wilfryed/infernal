@@ -82,29 +82,11 @@ class Inferno
                     ];
                 } else {
 
-                    $perPage = max(1, (int) ($this->getParam('entries_per_page') ?: 24));
-                    $query = $this->query($resource['path'])->orderBy('date', 'desc');
-
-                    $pageCount = max(1, (int) ceil($query->count() / $perPage));
-                    $currentPage = $this->getCurrentPage();
-
-                    if ($currentPage === null || $currentPage > $pageCount) {
-                        return $this->notFound();
-                    }
-
-                    return [
-                        'template' => 'archive',
-                        'data' => [
-                            'title' => $resource['path'],
-                            'entries' => $query
-                                ->offset(($currentPage - 1) * $perPage)
-                                ->limit($perPage)
-                                ->get(),
-                            'path' => $resource['path'],
-                            'currentPage' => $currentPage,
-                            'pageCount' => $pageCount
-                        ]
-                    ];
+                    return $this->archive(
+                        $this->query($resource['path']),
+                        $resource['path'],
+                        $resource['path']
+                    );
                 }
 
             case 'single':
@@ -147,11 +129,168 @@ class Inferno
 
             default:
 
-                return [
-                    'template' => '404',
-                    'data' => []
-                ];
+                return $this->dispatchVirtual($route['path']);
         }
+    }
+
+    /**
+     * Routes without any matching file. Real content always comes first.
+     */
+    private function dispatchVirtual(array $path): array
+    {
+        if ($path === ['feed']) {
+            return $this->feed();
+        }
+
+        if ($path === ['sitemap.xml']) {
+            return $this->sitemap();
+        }
+
+        $fields = ['tag' => 'tags', 'category' => 'categories'];
+
+        if (count($path) === 2 && isset($fields[$path[0]]) && $path[1] !== '') {
+
+            $field = $fields[$path[0]];
+            $query = $this->query(...$this->getCollections())->having($field, $path[1]);
+            $first = $query->first();
+
+            if ($first === null) {
+                return $this->notFound();
+            }
+
+            $this->ensureTrailingSlash();
+
+            // Display the name as written by the author, not the slug
+            foreach ($first->get($field) as $name) {
+                if (Scribe::slugify($name) === Scribe::slugify($path[1])) {
+                    return $this->archive($query, $name, implode('/', $path));
+                }
+            }
+        }
+
+        return $this->notFound();
+    }
+
+    private function archive(Query $query, string $title, string $path): array
+    {
+        $perPage = max(1, (int) ($this->getParam('entries_per_page') ?: 24));
+        $pageCount = max(1, (int) ceil($query->count() / $perPage));
+        $currentPage = $this->getCurrentPage();
+
+        if ($currentPage === null || $currentPage > $pageCount) {
+            return $this->notFound();
+        }
+
+        return [
+            'template' => 'archive',
+            'data' => [
+                'title' => $title,
+                'entries' => $query
+                    ->orderBy('date', 'desc')
+                    ->offset(($currentPage - 1) * $perPage)
+                    ->limit($perPage)
+                    ->get(),
+                'path' => $path,
+                'currentPage' => $currentPage,
+                'pageCount' => $pageCount
+            ]
+        ];
+    }
+
+    private function feed(): array
+    {
+        return [
+            'type' => 'application/rss+xml',
+            'body' => (new Herald($this->getHost()))->feed(
+                $this->query(...$this->getCollections())->latest(20)->get(),
+                (string) $this->getParam('site_title'),
+                (string) $this->getParam('site_subtitle')
+            )
+        ];
+    }
+
+    private function sitemap(): array
+    {
+        $urls = [BASE_URL . '/' => ''];
+
+        foreach ($this->vault->getAllEntries() as $page) {
+
+            // Skip empty pages, and the technical files left by some note apps
+            if (
+                $page->getSlug() !== 'homepage'
+                && $page->getContent() !== ''
+                && !preg_match('/^[0-9a-f]{32}$/', $page->getSlug())
+            ) {
+                $urls[$page->getUrl()] = $page->getDate();
+            }
+        }
+
+        foreach ($this->getCollections() as $collection) {
+
+            // "widmo/blog" also announces "widmo"
+            $parent = '';
+
+            foreach (explode('/', $collection) as $folder) {
+                $parent .= '/' . $folder;
+                $urls[BASE_URL . $parent . '/'] = '';
+            }
+
+            foreach ($this->query($collection)->latest(PHP_INT_MAX)->get() as $entry) {
+
+                $urls[$entry->getUrl()] = $entry->getDate();
+
+                foreach ($entry->getTags() as $tag) {
+                    $urls[$this->getTagUrl($tag)] = '';
+                }
+            }
+        }
+
+        return [
+            'type' => 'application/xml',
+            'body' => (new Herald($this->getHost()))->sitemap($urls)
+        ];
+    }
+
+    /**
+     * Folders announced in the feed, the sitemap, and the tag pages.
+     */
+    private function getCollections(): array
+    {
+        $collections = array_map(
+            fn($folder) => trim($folder, " /"),
+            explode(',', (string) ($this->getParam('collections') ?: 'blog'))
+        );
+
+        return array_values(array_filter(
+            $collections,
+            fn($folder) => $folder !== '' && is_dir('contents/' . $folder)
+        ));
+    }
+
+    /**
+     * Scheme and host of the site, from the configuration or the request.
+     */
+    private function getHost(): string
+    {
+        if (preg_match('~^https?://[^/]+~i', (string) $this->getParam('site_url'), $matches)) {
+            return $matches[0];
+        }
+
+        $secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+
+        $host = $_SERVER['HTTP_HOST'] ?? '';
+
+        if (!preg_match('/^[a-z0-9.-]+(:\d+)?$/i', $host)) {
+            $host = 'localhost';
+        }
+
+        return ($secure ? 'https://' : 'http://') . $host;
+    }
+
+    public function getTagUrl(string $tag): string
+    {
+        return BASE_URL . '/tag/' . Scribe::slugify($tag) . '/';
     }
 
     private function notFound(): array

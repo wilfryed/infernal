@@ -15,6 +15,13 @@ class Invoker
 
     public function castRendering(array $page)
     {
+        // Raw documents, such as the feed, do not go through the theme
+        if (isset($page['body'])) {
+            header('Content-Type: ' . $page['type'] . '; charset=utf-8');
+            echo $page['body'];
+            return;
+        }
+
         $template = $page['template'];
         $data = $page['data'];
 

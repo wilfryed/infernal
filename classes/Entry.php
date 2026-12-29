@@ -129,6 +129,8 @@ class Entry
             'date'       => $this->date,
             'author'     => $this->author,
             'thumbnail'  => $this->thumbnail,
+            'categories' => $this->categories,
+            'tags'       => $this->tags,
             default      => null,
         };
     }

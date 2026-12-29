@@ -6,6 +6,7 @@ class Query
     private Markdown $markdown;
     private ?int $limit = null;
     private int $offset = 0;
+    private array $filters = [];
     private string $orderBy = 'date';
     private string $direction = 'desc';
 
@@ -38,6 +39,18 @@ class Query
     public function offset(int $offset): self
     {
         $this->offset = $offset;
+
+        return $this;
+    }
+
+    /**
+     * Keep entries having a value in a list field: tags or categories.
+     *
+     * Values are compared as slugs: "Pixel Art" and "pixel-art" are the same.
+     */
+    public function having(string $field, string $value): self
+    {
+        $this->filters[$field] = Scribe::slugify($value);
 
         return $this;
     }
@@ -119,6 +132,14 @@ class Query
                 $entries,
                 $vault->getAllEntries()
             );
+        }
+
+        foreach ($this->filters as $field => $slug) {
+
+            $entries = array_values(array_filter(
+                $entries,
+                fn(Entry $entry) => in_array($slug, array_map([Scribe::class, 'slugify'], (array) $entry->get($field)), true)
+            ));
         }
 
         usort($entries, function ($a, $b) {

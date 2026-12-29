@@ -16,6 +16,14 @@
 
 
         <?= $entry->getContent(); ?>
+
+            <?php if ($entry->getTags()): ?>
+                <p class="entry-tags">
+                    <?php foreach ($entry->getTags() as $tag): ?>
+                        <a href="<?= $this->getTagUrl($tag) ?>" rel="tag">#<?= htmlspecialchars($tag) ?></a>
+                    <?php endforeach; ?>
+                </p>
+            <?php endif; ?>
             <?php
 $query = $this->query($entry->getPath())
     ->orderBy('date', 'desc');

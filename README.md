@@ -12,6 +12,7 @@ It reads content from the contents/ directory, parses Markdown, supports optiona
 - Full Markdown support through the bundled Parsedown library, including lists, code blocks, and tables
 - Forgiving content reader: a plain Markdown file without any metadata is enough
 - Drafts and archive pagination
+- RSS feed, sitemap, tag and category pages, always up to date
 - Built-in 404 rendering through the theme
 - Query API to sort, limit, and navigate entries across collections
 - No database, build step, or package manager required: copy the files and you are done
@@ -26,6 +27,7 @@ The current codebase uses a small class-based bootstrap with dedicated responsib
 - Inferno dispatches the route to the correct template and data payload.
 - Vault loads file-based content, parses metadata, and creates Entry objects.
 - Entry wraps a single document with metadata and rendered content.
+- Herald builds the RSS feed and the sitemap.
 - Query fetches entries from one or more collections, with sorting, limits, and previous/next navigation.
 - Scribe reads raw files, splits front matter from the body, and fills in missing metadata.
 - Markdown converts content into HTML through Parsedown.
@@ -58,6 +60,8 @@ site_subtitle = a simple static CMS
 theme = infernal
 base_url = /infernal
 entries_per_page = 24
+collections = "blog"
+site_url = https://example.com
 ```
 
 ### Settings
@@ -67,6 +71,8 @@ entries_per_page = 24
 - theme: Theme folder name inside themes/
 - base_url: Base URL used by templates and links
 - entries_per_page: Number of entries per archive page (default: 24)
+- collections: Comma-separated folders of contents/ announced in the feed, the sitemap, and tag pages (default: blog)
+- site_url: Scheme and host used in the feed and the sitemap (default: taken from the request)
 
 ## Content format
 
@@ -106,6 +112,8 @@ Typical behavior is:
 - / renders the homepage
 - /section/ renders an archive view for the matching folder, and /section/?page=2 its next page
 - /section/page-name renders a single entry or page view for the matching file
+- /feed/ renders the RSS feed of the 20 latest entries, and /sitemap.xml the sitemap
+- /tag/name/ and /category/name/ list matching entries
 - Unknown routes fall back to the 404 template
 
 ## Project structure
@@ -116,6 +124,7 @@ Typical behavior is:
 │   ├── Codex.php          # INI configuration loader
 │   ├── Entry.php         # Entry object wrapper for a content file
 │   ├── Gatekeeper.php    # Route resolution from the request
+│   ├── Herald.php        # RSS feed and sitemap
 │   ├── Inferno.php       # Dispatch and template orchestration
 │   ├── Invoker.php       # Rendering helper wrapper
 │   ├── Markdown.php      # Markdown-to-HTML parser
