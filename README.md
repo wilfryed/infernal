@@ -112,7 +112,6 @@ Typical behavior is:
 
 ```text
 .
-├── assets/                # Frontend assets
 ├── classes/               # Core PHP classes
 │   ├── Codex.php          # INI configuration loader
 │   ├── Entry.php         # Entry object wrapper for a content file
@@ -124,6 +123,7 @@ Typical behavior is:
 │   ├── Scribe.php        # Content file reader: front matter and defaults
 │   └── Vault.php         # Content loading and content resolution
 ├── contents/              # Content entries (.md/.txt)
+├── grimoire/              # Optional command-line tools
 ├── libs/                  # Bundled third-party code (Parsedown, MIT)
 ├── themes/                # Theme templates
 ├── autoload.php           # Application bootstrap and autoloader
@@ -152,6 +152,31 @@ To create a new theme, add a new folder under themes/ and update config.ini to u
 ### Archive template variables
 
 archive.php receives `$title`, `$path`, `$entries` (the current page only), `$currentPage`, and `$pageCount`.
+
+## Grimoire
+
+The grimoire/ folder holds optional tools to run on your own computer, from the project root. The site never depends on them, and they are not reachable from the web: there is no need to upload this folder.
+
+### Inquisitor
+
+Tracks down duplicates, empty files, missing or invalid dates, missing images, and dead links. It never modifies anything.
+
+```bash
+php grimoire/inquisitor.php              # inspect everything
+php grimoire/inquisitor.php blog widmo   # inspect some folders only
+php grimoire/inquisitor.php --external   # also test links to other websites
+```
+
+### Shrinker
+
+Reduces heavy JPEG, PNG, and WebP images without renaming them. It requires the PHP gd extension, and exif for JPEG files. GIF, BMP, and animated images are left untouched.
+
+```bash
+php grimoire/shrinker.php                # only show the possible gains
+php grimoire/shrinker.php --apply        # replace the images
+```
+
+Images are limited to 1600 pixels, and those lighter than 300 KB are ignored: see --size, --quality, and --min. Originals are kept in grimoire/ashes/.
 
 ## License
 
