@@ -90,7 +90,8 @@ class Inferno
                     return $this->archive(
                         $this->query($resource['path']),
                         $resource['path'],
-                        $resource['path']
+                        $resource['path'],
+                        $config['archive_template']
                     );
                 }
 
@@ -107,8 +108,10 @@ class Inferno
                     return $this->notFound();
                 }
 
+                $config = $vault->loadConfig($resource['path']);
+
                 return [
-                    'template' => 'single',
+                    'template' => $config['single_template'],
                     'data' => [
                         'entry' => $entry
                     ],
@@ -176,7 +179,7 @@ class Inferno
         return $this->notFound();
     }
 
-    private function archive(Query $query, string $title, string $path): array
+    private function archive(Query $query, string $title, string $path, string $template = 'archive'): array
     {
         $perPage = max(1, (int) ($this->getParam('entries_per_page') ?: 24));
         $pageCount = max(1, (int) ceil($query->count() / $perPage));
@@ -187,7 +190,7 @@ class Inferno
         }
 
         return [
-            'template' => 'archive',
+            'template' => $template,
             'data' => [
                 'title' => $title,
                 'entries' => $query
@@ -357,9 +360,14 @@ class Inferno
 
     public function loadTemplate($template, $data = [])
     {
-        // A custom template may belong to another theme: use the regular page instead
-        if (!is_file($this->themePath . '/' . $template . '.php') && isset($data['page'])) {
-            $template = 'page';
+        // A custom template may belong to another theme: use the regular one instead
+        if (!is_file($this->themePath . '/' . $template . '.php')) {
+            $template = match (true) {
+                isset($data['page']) => 'page',
+                isset($data['entry']) => 'single',
+                isset($data['entries']) => 'archive',
+                default => $template
+            };
         }
 
         $inferno = $this;

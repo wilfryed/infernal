@@ -158,6 +158,22 @@ Themes live in themes/<theme-name>/ and can include:
 
 To create a new theme, add a new folder under themes/ and update config.ini to use it.
 
+### Templates per folder
+
+A folder can use its own templates. Name them, without the .php extension, in the front matter of its `_config.md`:
+
+```md
+---
+archive_template: news-archive
+single_template: news-single
+---
+```
+
+- archive_template: listing of the folder (default: `archive`)
+- single_template: entries of the folder (default: `single`)
+
+Both only apply to the folder itself, not to its subfolders. When the theme does not have the requested template, Infernal uses the default one.
+
 ### Archive template variables
 
 archive.php receives `$title`, `$path`, `$entries` (the current page only), `$currentPage`, and `$pageCount`.

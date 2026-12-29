@@ -134,7 +134,9 @@ class Vault
 
         return $data + [
             'type' => '',
-            'template' => ''
+            'template' => '',
+            'single_template' => 'single',
+            'archive_template' => 'archive'
         ];
     }
 
