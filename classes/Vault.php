@@ -39,12 +39,23 @@ class Vault
         if (is_dir($directory)) {
             $configFile = $directory . '/_config.md';
 
+            if (!is_file($configFile)) {
+                return [
+                    'type' => '404'
+                ];
+            }
+
             return [
                 'type' => 'archive',
                 'path' => $path,
-                'config' => is_file($configFile)
-                    ? $configFile
-                    : null
+                'config' => $configFile
+            ];
+        }
+
+        $parent = dirname($path);
+        if ($parent !== '.' && !$this->isCollection($parent)) {
+            return [
+                'type' => '404'
             ];
         }
 
@@ -115,6 +126,18 @@ class Vault
     }
 
     /**
+     * Whether a folder is an announced collection.
+     */
+    public function isCollection(string $path): bool
+    {
+        if (!$this->isSafePath($path)) {
+            return false;
+        }
+
+        return is_file('contents/' . trim($path, '/') . '/_config.md');
+    }
+
+    /**
      * Create an Entry object from a file.
      */
     private function createEntry(string $filename): Entry
@@ -167,7 +190,7 @@ class Vault
     {
         $directory = dirname($path);
 
-        if (!is_dir('contents/' . $directory)) {
+        if ($directory !== '.' && !$this->isCollection($directory)) {
             return null;
         }
 
